@@ -1,0 +1,33 @@
+# Send new and changed pages to Bing through IndexNow after each deploy
+# (added 2026-12-15; Densolve HQ/templates/STANDUP.md, Bing and IndexNow on
+# every publish). Vercel deploys main on its own; this runs beside it, waits
+# for the new pages to be live, then pings. It cannot fail or block a deploy.
+name: IndexNow (Bing)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'URLs to send, space separated (blank = pages changed since the commit below, or in the last commit)'
+        required: false
+      since:
+        description: 'Commit to diff from (blank = the commit before the latest)'
+        required: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ping IndexNow
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before || inputs.since }}
+          AFTER: ${{ github.sha }}
+          URLS: ${{ inputs.urls }}
+        run: node scripts/indexnow-ping.mjs
